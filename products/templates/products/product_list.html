@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Filters</h5>
+                <form method="get">
+                    <div class="mb-3">
+                        <label class="form-label">Search</label>
+                        <input type="text" name="q" class="form-control" value="{{ query }}" placeholder="Search products...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Category</label>
+                        <select name="category" class="form-select">
+                            <option value="">All Categories</option>
+                            {% for cat in categories %}
+                                <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Min Price</label>
+                        <input type="number" name="min_price" class="form-control" value="{{ min_price }}" step="0.01">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Max Price</label>
+                        <input type="number" name="max_price" class="form-control" value="{{ max_price }}" step="0.01">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Sort By</label>
+                        <select name="sort" class="form-select">
+                            <option value="-created_at" {% if current_sort == '-created_at' %}selected{% endif %}>Newest</option>
+                            <option value="price" {% if current_sort == 'price' %}selected{% endif %}>Price: Low to High</option>
+                            <option value="-price" {% if current_sort == '-price' %}selected{% endif %}>Price: High to Low</option>
+                            <option value="name" {% if current_sort == 'name' %}selected{% endif %}>Name: A-Z</option>
+                            <option value="-name" {% if current_sort == '-name' %}selected{% endif %}>Name: Z-A</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Apply Filters</button>
+                    <a href="{% url 'product-list' %}" class="btn btn-outline-secondary w-100 mt-2">Clear Filters</a>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">Products ({{ products|length }})</h4>
+        </div>
+        <div class="row">
+            {% for product in products %}
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card h-100 shadow-sm">
+                        {% if product.image %}
+                            <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}" style="height: 200px; object-fit: cover;">
+                        {% else %}
+                            <div class="bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                                <span class="text-muted">No Image</span>
+                            </div>
+                        {% endif %}
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">{{ product.name }}</h5>
+                            <p class="card-text text-muted small">{{ product.description|truncatewords:20 }}</p>
+                            <div class="mt-auto">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="h5 mb-0">${{ product.price }}</span>
+                                    <span class="badge {% if product.stock > 0 %}bg-success{% else %}bg-danger{% endif %}">
+                                        {% if product.stock > 0 %}In Stock{% else %}Out of Stock{% endif %}
+                                    </span>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'product-detail' product.slug %}" class="btn btn-outline-primary flex-fill">View</a>
+                                    {% if product.stock > 0 %}
+                                        <button class="btn btn-primary flex-fill add-to-cart" data-product-id="{{ product.id }}">Add to Cart</button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-12">
+                    <div class="alert alert-info text-center">No products found matching your criteria.</div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.querySelectorAll('.add-to-cart').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const productId = this.dataset.productId;
+        fetch("{% url 'cart-add' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: `product_id=${productId}&quantity=1`
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                const badge = document.querySelector('.cart-count');
+                if (badge) badge.textContent = data.cart_count;
+                alert('Product added to cart!');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

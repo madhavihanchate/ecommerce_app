@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Shopping Cart{% endblock %}
+{% block content %}
+<h3 class="mb-4">Shopping Cart</h3>
+{% if cart.get_count > 0 %}
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    {% for item in cart %}
+                        <div class="row align-items-center border-bottom pb-3 mb-3 cart-item" data-product-id="{{ item.product.id }}">
+                            <div class="col-md-2">
+                                {% if item.product.image %}
+                                    <img src="{{ item.product.image.url }}" class="img-fluid rounded" alt="{{ item.product.name }}">
+                                {% else %}
+                                    <div class="bg-light rounded" style="height: 80px;"></div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-3">
+                                <h6>{{ item.product.name }}</h6>
+                                <small class="text-muted">${{ item.price }} each</small>
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" class="form-control form-control-sm quantity-input" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}">
+                            </div>
+                            <div class="col-md-2">
+                                <span class="fw-bold">${{ item.total_price }}</span>
+                            </div>
+                            <div class="col-md-1">
+                                <button class="btn btn-sm btn-outline-success update-btn" title="Update">
+                                    <i class="bi bi-arrow-repeat"></i>
+                                </button>
+                            </div>
+                            <div class="col-md-1">
+                                <button class="btn btn-sm btn-outline-danger remove-btn" title="Remove">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                            <div class="col-md-1">
+                                <span class="stock-info small text-muted">Stock: {{ item.product.stock }}</span>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Order Summary</h5>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Items:</span>
+                        <span>{{ cart.get_count }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span>Total:</span>
+                        <span class="h5">${{ cart.get_total_price }}</span>
+                    </div>
+                    <a href="{% url 'checkout' %}" class="btn btn-primary w-100">Proceed to Checkout</a>
+                    <a href="{% url 'product-list' %}" class="btn btn-outline-secondary w-100 mt-2">Continue Shopping</a>
+                </div>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="text-center py-5">
+        <h4 class="text-muted">Your cart is empty</h4>
+        <p>Browse our products and add items to your cart.</p>
+        <a href="{% url 'product-list' %}" class="btn btn-primary">Start Shopping</a>
+    </div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script>
+document.querySelectorAll('.update-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const row = this.closest('.cart-item');
+        const productId = row.dataset.productId;
+        const qty = row.querySelector('.quantity-input').value;
+        fetch("{% url 'cart-update' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: `product_id=${productId}&quantity=${qty}`
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) location.reload();
+        });
+    });
+});
+document.querySelectorAll('.remove-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const row = this.closest('.cart-item');
+        const productId = row.dataset.productId;
+        fetch("{% url 'cart-remove' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: `product_id=${productId}`
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) location.reload();
+        });
+    });
+});
+</script>
+{% endblock %}
